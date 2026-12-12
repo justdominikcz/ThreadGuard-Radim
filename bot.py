@@ -105,6 +105,10 @@ class ThreadGuard(commands.Bot):
         # discord.py in guild.channels. Each channel's archive iterator is
         # paginated until Discord reports there are no older results.
         for channel in guild.channels:
+            # This channel is explicitly excluded from all scans.
+            if channel.id == 1458463222117175306:
+                log.info("SKIPPED EXCLUDED CHANNEL | %s", channel.id)
+                continue
             if not callable(getattr(channel, "archived_threads", None)):
                 continue
             channels_scanned += 1
@@ -135,12 +139,16 @@ class ThreadGuard(commands.Bot):
         log.info("ONLINE as %s | guilds=%s | scan_interval=%ss", self.user, len(self.guilds), INTERVAL)
 
     async def on_thread_create(self, thread):
+        if thread.parent_id == 1458463222117175306:
+            return
         if self.target(thread.guild):
             log.info("NEW THREAD | %s | %s", thread.name, thread.id)
             if thread.archived or thread.locked:
                 await self.reopen(thread, "new thread event")
 
     async def on_thread_update(self, before, after):
+        if after.parent_id == 1458463222117175306:
+            return
         if self.target(after.guild) and (after.archived or after.locked):
             await self.reopen(after, "archive/lock event")
 
